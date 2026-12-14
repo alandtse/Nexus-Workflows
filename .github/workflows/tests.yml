@@ -29,4 +29,4 @@ jobs:
       - name: Run Pester tests
         shell: pwsh
         run: |
-          Invoke-Pester -Path ./tests/discover-repos.Tests.ps1 -Output Detailed
+          Invoke-Pester -Path ./tests -Output Detailed
