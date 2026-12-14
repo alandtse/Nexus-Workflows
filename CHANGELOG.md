@@ -1,3 +1,17 @@
+## [1.7.2](https://github.com/alandtse/nexus-workflows/compare/v1.7.1...v1.7.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **changelog:** keep one link per commit ([#19](https://github.com/alandtse/nexus-workflows/issues/19)) ([07f943e](https://github.com/alandtse/nexus-workflows/commit/07f943ea6807b86bb594d467d95a17c5ea6b2066))
+
+## [1.7.1](https://github.com/alandtse/nexus-workflows/compare/v1.7.0...v1.7.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* distribute API key without a Nexus cookie ([#18](https://github.com/alandtse/nexus-workflows/issues/18)) ([945cc73](https://github.com/alandtse/nexus-workflows/commit/945cc73c51b9f498d001eccfd403a6efd4a5a67e))
+
 # [1.7.0](https://github.com/alandtse/nexus-workflows/compare/v1.6.2...v1.7.0) (2026-09-21)
 
 

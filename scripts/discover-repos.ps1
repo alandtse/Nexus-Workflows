@@ -9,7 +9,7 @@ param(
 # Use Parameter values if provided, otherwise fallback to Environment Variables
 # This ensures reliability in CI environments where parameter binding may be inconsistent.
 $Owner = if ($Owner) { $Owner } elseif ($env:UNEX_OWNER) { $env:UNEX_OWNER } else { "alandtse" }
-$SearchQueries = if ($SearchQueries) { $SearchQueries } elseif ($env:UNEX_SEARCH_QUERIES) { $env:UNEX_SEARCH_QUERIES } else { "UNEX_NEXUSMODS_SESSION_COOKIE,NexusUploader,nexus-workflows" }
+$SearchQueries = if ($SearchQueries) { $SearchQueries } elseif ($env:UNEX_SEARCH_QUERIES) { $env:UNEX_SEARCH_QUERIES } else { "NexusUploader,nexus-workflows" }
 $IncludeRepos = if ($IncludeRepos) { $IncludeRepos } else { $env:UNEX_INCLUDE_REPOS }
 $ExcludeRepos = if ($ExcludeRepos) { $ExcludeRepos } else { $env:UNEX_EXCLUDE_REPOS }
 $CurrentRepo = if ($CurrentRepo) { $CurrentRepo } else { $env:UNEX_CURRENT_REPO }
@@ -56,21 +56,18 @@ if (-not [string]::IsNullOrWhiteSpace($SearchQueries)) {
 
             $ghArgs = @("search", "code") + $searchTerms + @("--json", "repository", "--limit", "100")
 
-            try {
-                $searchResults = gh @ghArgs | Out-String
-                if ($searchResults) {
-                    $results = $searchResults | ConvertFrom-Json
-                    foreach ($item in $results) {
-                        $repoName = $item.repository.nameWithOwner
-                        if ($repoName -and (-not $uniqueRepos.ContainsKey($repoName))) {
-                            $uniqueRepos[$repoName] = $item.repository
-                            Write-Host "  + Found: $repoName"
-                        }
+            $global:LASTEXITCODE = 0
+            $searchResults = gh @ghArgs | Out-String
+            if ($LASTEXITCODE -ne 0) { throw "Search failed for query '$query' (gh exit code $LASTEXITCODE)" }
+            if ($searchResults) {
+                $results = $searchResults | ConvertFrom-Json
+                foreach ($item in $results) {
+                    $repoName = $item.repository.nameWithOwner
+                    if ($repoName -and (-not $uniqueRepos.ContainsKey($repoName))) {
+                        $uniqueRepos[$repoName] = $item.repository
+                        Write-Host "  + Found: $repoName"
                     }
                 }
-            }
-            catch {
-                Write-Warning "Search failed for query '$query': $_"
             }
             if (-not $env:MOCK_GH_RESULT) { Start-Sleep -Seconds 1 }
         }

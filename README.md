@@ -2,11 +2,11 @@
 
 > Centralized Nexus Mods secret management and workflow distribution
 
-This repository automatically manages and distributes Nexus Mods credentials across all mod repositories. Update your cookie once here, and all mods stay synchronized.
+This repository automatically manages and distributes your Nexus Mods API key across all mod repositories. Update the key once here, and all mods stay synchronized.
 
 ## Purpose
 
-- **Centralized Management**: One place to update your Nexus session cookie and API key for all your mods.
+- **Centralized Management**: One place to update your Nexus API key for all your mods.
 - **Auto-Discovery**: Automatically finds and updates your mod repositories.
 - **Reusable Workflows**: Standardized upload process for all your projects.
 
@@ -19,7 +19,7 @@ Choose the setup that best fits your needs:
 - **What it is**: You create a separate **Private** repository to act as your "Secret Controller".
 - **Why**: It hides your high-privilege PAT, mod repository list, and distribution logs from the public. This repository **will not run** the distribution workflow by default, preventing accidental leaks.
 - **How**: Use the provided setup script to create your private controller in one command.
-- **Secrets needed here**: `UNEX_NEXUSMODS_SESSION_COOKIE`, `UNEX_APIKEY`, and `GH_PAT_TOKEN`.
+- **Secrets needed here**: `UNEX_APIKEY` and `GH_PAT_TOKEN`.
 
 ### 2. Standard Fork (Public Controller)
 
@@ -63,13 +63,6 @@ gh repo create <your-username>/nexus-workflows --public --source=. --remote=orig
 
 ### 2. Add Secrets
 
-- `UNEX_NEXUSMODS_SESSION_COOKIE`: Your `nexusmods_session` cookie.
-  - **How to find it**:
-    1.  Go to [Nexus Mods](https://www.nexusmods.com) and log in.
-    2.  Press `F12` to open Developer Tools.
-    3.  Go to the **Application** (Chrome/Edge) or **Storage** (Firefox) tab.
-    4.  Expand **Cookies** in the left sidebar and select `https://www.nexusmods.com`.
-    5.  Find the row named `nexusmods_session` and copy its **Value**.
 - `UNEX_APIKEY`: Your [Nexus Personal API key](https://www.nexusmods.com/settings/api-keys).
 - `GH_PAT_TOKEN`: A Personal Access Token used to update secrets in your own repositories.
   - **Recommendation**: Use a [**Fine-Grained PAT**](https://github.com/settings/personal-access-tokens).
@@ -110,12 +103,14 @@ To configure these:
 
 ### Daily Usage
 
-**When cookie expires:**
+**When you rotate your API key:**
 
-1. Get new cookie from https://www.nexusmods.com
-2. Update `UNEX_NEXUSMODS_SESSION_COOKIE` secret here
+1. Create a new key at https://www.nexusmods.com/settings/api-keys
+2. Update the `UNEX_APIKEY` secret in your controller repository
 3. Run "Auto-Discover and Distribute" workflow
 4. Done - all mods updated!
+
+A run fails if a repository search fails, `UNEX_APIKEY` is empty, or a secret cannot be written.
 
 ## Using in Mod Repos
 
@@ -139,7 +134,6 @@ jobs:
       changelog: ${{ needs.build.outputs.new_release_notes }}
       # release notes are Markdown; the default (text) reduces them to plain text
     secrets:
-      UNEX_NEXUSMODS_SESSION_COOKIE: ${{ secrets.UNEX_NEXUSMODS_SESSION_COOKIE }}
       UNEX_APIKEY: ${{ secrets.UNEX_APIKEY }}
 ```
 
@@ -162,10 +156,9 @@ If you pin your mod repositories to a specific **commit hash**, you should perio
 
 ## How It Works
 
-1. **Auto-Discovery**: Scans your repositories for `UNEX_NEXUSMODS_SESSION_COOKIE` usage.
-2. **Refresh Cookie**: Tests and refreshes the Nexus session every 5 days.
-3. **Distribute**: Pushes updated cookie to all discovered mod repositories.
-4. **Alert**: Notifies if manual update is needed.
+1. **Auto-Discovery**: Searches your repositories' workflows for `nexus-workflows` or `NexusUploader` usage.
+2. **Distribute**: Pushes `UNEX_APIKEY` to all discovered mod repositories every 5 days.
+3. **Alert**: The run fails if discovery or distribution fails.
 
 ## Available Workflows
 
@@ -186,18 +179,17 @@ Reusable workflow for uploading mods.
 - **changelog_format**: (Optional) `text` (default) reduces a Markdown changelog (for example a GitHub release body) to plain text and leaves plain text unchanged; `raw` posts it exactly as given; `bbcode` converts Markdown to Nexus BBCode
 - **artifact_name**: (Optional) Name of the GitHub artifact to download
 - **tag_name**: (Optional) GitHub Release tag to download from (if artifact_name is empty)
-- **Automatic**: Refreshes cookie before upload
 - **Smart**: Finds archive files automatically
 
 ## Available Actions
 
 ### check-nexus
 
-Validates Nexus Mods credentials without refreshing them. Useful for testing credentials before running uploads.
+Validates your Nexus Mods API key. Useful for testing it before running uploads.
 
 **Inputs:**
 
-- `nexus-session-cookie`: Your Nexus Mods session cookie (required)
+- `nexus-session-cookie`: (Optional) Unused; kept so existing callers keep working
 - `nexus-api-key`: Your Nexus Mods API key (required)
 
 **Example usage:**
@@ -206,7 +198,6 @@ Validates Nexus Mods credentials without refreshing them. Useful for testing cre
 - name: Validate Nexus credentials
   uses: <your-username>/nexus-workflows/.github/actions/check-nexus@v1
   with:
-    nexus-session-cookie: ${{ secrets.UNEX_NEXUSMODS_SESSION_COOKIE }}
     nexus-api-key: ${{ secrets.UNEX_APIKEY }}
 ```
 

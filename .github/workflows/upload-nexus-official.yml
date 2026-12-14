@@ -3,7 +3,7 @@ name: Upload to Nexus Mods (official action)
 # Reusable upload via the OFFICIAL Nexus-Mods/upload-action (Nexus public API).
 # Unlike upload-nexus.yml (BUTR.NexusUploader / unex), this exposes file_category
 # and file groups, so it can publish OPTIONAL / grouped files. Pick by capability:
-#   - unex (upload-nexus.yml): session-cookie upload, MAIN files only.
+#   - unex (upload-nexus.yml): API-key upload via NexusUploader, MAIN files only.
 #   - this:                    API upload by file_group_id, any category, archiving.
 # The file_group_id is required and is minted by uploading the file once on the
 # website (Files tab -> "API Info", or the Manage Files edit menu).

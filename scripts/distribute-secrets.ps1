@@ -1,6 +1,5 @@
 param(
     [string]$ReposJson,
-    [string]$Cookie,
     [string]$ApiKey,
     [string]$ExcludeRepos,
     [string]$TokenMapJson,
@@ -27,6 +26,11 @@ function Write-Success {
 if ([string]::IsNullOrWhiteSpace($ReposJson) -or $ReposJson -eq "[]") {
     Write-Info "No repositories to process."
     exit 0
+}
+
+if (-not $DryRun -and [string]::IsNullOrWhiteSpace($ApiKey)) {
+    Write-Err "UNEX_APIKEY is empty. Set that secret in the controller repository and re-run."
+    exit 1
 }
 
 $repos = $ReposJson | ConvertFrom-Json
@@ -91,6 +95,7 @@ foreach ($repo in $repos) {
     # Check if repo has UNEX_SKIP secret
     try {
         $secrets = gh secret list --repo "$repo" --json name | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw "gh secret list returned non-zero" }
         if ($secrets.name -contains "UNEX_SKIP") {
             Write-Output "[SKIP] $repo (UNEX_SKIP secret detected)"
             continue
@@ -104,32 +109,13 @@ foreach ($repo in $repos) {
 
     Write-Info "Updating: $repo"
 
-    # Update Cookie
-    try {
-        if (-not [string]::IsNullOrWhiteSpace($Cookie)) {
-            $Cookie | gh secret set UNEX_NEXUSMODS_SESSION_COOKIE --repo "$repo"
-            if ($LASTEXITCODE -eq 0) {
-                Write-Success "Session cookie updated"
-            } else {
-                throw "gh secret set returned non-zero"
-            }
-        }
-    }
-    catch {
-        Write-Err "Failed to update cookie on $repo"
-        $failCount++
-        continue
-    }
-
     # Update API Key
     try {
-        if (-not [string]::IsNullOrWhiteSpace($ApiKey)) {
-            $ApiKey | gh secret set UNEX_APIKEY --repo "$repo"
-            if ($LASTEXITCODE -eq 0) {
-                Write-Success "API key updated"
-            } else {
-                throw "gh secret set returned non-zero"
-            }
+        $ApiKey | gh secret set UNEX_APIKEY --repo "$repo"
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "API key updated"
+        } else {
+            throw "gh secret set returned non-zero"
         }
         $successCount++
     }
