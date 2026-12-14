@@ -18,6 +18,16 @@ _MD_HEADING_RE = re.compile(r"^#{1,6}[ \t]+", re.MULTILINE)
 # the (?(1)...) conditional consumes that enclosing "(...)" with the link so it isn't
 # doubled up with the "label (url)" parens the substitution below adds.
 _MD_LINK_RE = re.compile(r"(\()?\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)(?(1)\))")
+# semantic-release ends a commit bullet with "([#12](url)) ([abc1234](url)), closes [#3](url)"
+# and links each version heading to a GitHub compare page.
+_HEX_ID = r"[0-9a-fA-F]{6,40}"
+_REFERENCE_LINK = rf"\[(?:(?:[\w.-]+/[\w.-]+)?#\d+|{_HEX_ID})\]\([^)\s]+\)"
+_EXTRA_REFERENCES_RE = re.compile(
+    rf"^([ \t]*[*+-][ \t].*?\({_REFERENCE_LINK}\))"
+    rf"(?: \({_REFERENCE_LINK}\))*(?:, closes(?: {_REFERENCE_LINK})+)?(?=[ \t\r]*$)",
+    re.MULTILINE,
+)
+_COMPARE_HEADING_RE = re.compile(r"^(#{1,6}[ \t]+)\[([^\]]*)\]\([^)\s]*/compare/[^)\s]*\)", re.MULTILINE)
 _MD_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _MD_ASTERISK_EMPHASIS_RE = re.compile(r"(\*{1,3})(\S(?:.*?\S)?)\1")
 # GFM only lets "_" open/close emphasis outside a word (unlike "*"), so
@@ -32,7 +42,7 @@ _MD_HR_RE = re.compile(r"^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$", re.MULTILINE)
 # A link label matching the id already in its URL (issue "#678", commit hash) is
 # pure repetition, so it's dropped in favor of the bare URL below.
 _ISSUE_LABEL_RE = re.compile(r"^#(\d+)$")
-_HEX_LABEL_RE = re.compile(r"^[0-9a-fA-F]{6,40}$")
+_HEX_LABEL_RE = re.compile(rf"^{_HEX_ID}$")
 
 
 def _link_label_is_redundant_with_url(label: str, url: str) -> bool:
@@ -58,7 +68,9 @@ def markdown_to_plain_text(body: str) -> str:
     rules) and unwraps links/images to "label (url)" -- or the bare URL when
     the label is empty or just repeats an id already in the URL (issue/PR
     number, commit hash) -- while preserving line breaks and list structure
-    so the changelog stays readable without any rendering. Fenced and inline
+    so the changelog stays readable without any rendering. A bullet keeps only
+    the first of its trailing references (the pull request, else the commit),
+    and a version heading loses its compare link. Fenced and inline
     code content is restored verbatim, untouched by any of those passes.
     """
     text = body or ""
@@ -83,6 +95,8 @@ def markdown_to_plain_text(body: str) -> str:
 
     text = _MD_INLINE_CODE_RE.sub(_stash_inline_code, text)
 
+    text = _EXTRA_REFERENCES_RE.sub(r"\1", text)
+    text = _COMPARE_HEADING_RE.sub(r"\1\2", text)
     text = _MD_HR_RE.sub("", text)
     text = _MD_IMAGE_RE.sub(lambda m: m.group(1), text)
     text = _MD_LINK_RE.sub(_replace_link, text)
