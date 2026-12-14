@@ -80,6 +80,8 @@ if ($IsUpdate) {
     Push-Location $localControllerDir
 
     # Refresh content
+    # Copying never deletes, so drop actions that upstream has removed.
+    if (Test-Path ".github/actions/refresh-nexus") { Remove-Item ".github/actions/refresh-nexus" -Recurse -Force }
     Copy-Item -Path (Join-Path $currentDir ".github/templates/distribute-secrets.yml") -Destination ".github/workflows/" -Force
     Copy-Item -Path (Join-Path $currentDir ".github/workflows/validate-access.yml") -Destination ".github/workflows/" -Force
     Copy-Item -Path (Join-Path $currentDir ".github/actions/*") -Destination ".github/actions/" -Recurse -Force
@@ -122,7 +124,7 @@ $readmeContent = @"
 This is a private repository used to manage and distribute Nexus Mods secrets.
 
 ## Standard Operation
-- The ``distribute-secrets`` workflow runs every 5 days to refresh and push cookies.
+- The ``distribute-secrets`` workflow runs every 5 days to push ``UNEX_APIKEY``.
 - Do not make this repository public.
 
 ## Upstream

@@ -63,6 +63,37 @@ Describe "discover-repos.ps1 (The Final Scoping Pass)" {
         $arr.Count | Should -Be 0
     }
 
+    Context "without the MOCK_GH_RESULT shortcut" {
+        BeforeAll {
+            function global:Start-Sleep {}
+        }
+
+        BeforeEach {
+            $env:MOCK_GH_RESULT = $null
+            $global:ghCalls = @()
+        }
+
+        AfterAll {
+            Remove-Item function:global:gh, function:global:Start-Sleep
+            Remove-Variable ghCalls -Scope Global
+        }
+
+        It "Searches without the retired session cookie query" {
+            function global:gh { $global:ghCalls += ($args -join " "); $global:LASTEXITCODE = 0; '[]' }
+
+            & $global:scriptPath -Owner "test-user" | Out-Null
+
+            $global:ghCalls.Count | Should -Be 4
+            $global:ghCalls -match "COOKIE" | Should -BeNullOrEmpty
+        }
+
+        It "Fails when a search fails" {
+            function global:gh { $global:LASTEXITCODE = 1 }
+
+            { & $global:scriptPath -Owner "test-user" } | Should -Throw "*Search failed*"
+        }
+    }
+
     AfterAll {
         $env:MOCK_GH_RESULT = $null
         $env:UNEX_OWNER = $null

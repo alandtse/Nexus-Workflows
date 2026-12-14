@@ -17,7 +17,6 @@ To help the user set up secrets programmatically:
 
 ```bash
 # Required Secrets:
-# UNEX_NEXUSMODS_SESSION_COOKIE
 # UNEX_APIKEY
 # GH_PAT_TOKEN (with 'repo' scope)
 
